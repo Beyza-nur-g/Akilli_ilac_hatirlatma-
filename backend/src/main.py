@@ -10,7 +10,7 @@ from src.modules.logs.routes import router as logs_router
 from src.modules.family.routes import router as family_router
 from src.modules.chat.routes import router as chat_router
 from src.modules.ocr.routes import router as ocr_router
-from src.modules.measurements.routes import router as measurements_router
+from src.modules.measurements import router as measurements_router
 
 app = FastAPI(
     title="İlaç Hatırlatma API",
