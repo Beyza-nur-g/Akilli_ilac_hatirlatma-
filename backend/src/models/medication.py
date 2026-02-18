@@ -37,6 +37,7 @@ class MedicationUpdate(BaseModel):
 class MedicationResponse(MedicationBase):
     id: str
     uid: str
+    member_id: Optional[str] = None  # None = self
     created_at: datetime
     updated_at: datetime
 
