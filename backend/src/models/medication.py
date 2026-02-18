@@ -21,7 +21,7 @@ class MedicationBase(BaseModel):
     dosage_text: Optional[str] = Field(None, max_length=200)
     usage_note: Optional[str] = Field(None, max_length=500)
     barcode: Optional[str] = Field(None, max_length=100)
-    appearance: AppearanceModel
+    appearance: Optional[AppearanceModel] = None  # Made optional for backward compatibility
 
 class MedicationCreate(MedicationBase):
     pass
