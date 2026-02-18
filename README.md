@@ -111,7 +111,7 @@ JWT_SECRET=your-secret-key-change-in-production
 
 ### Frontend (.env)
 ```
-EXPO_PUBLIC_BACKEND_URL=https://drugalert.preview.emergentagent.com
+EXPO_PUBLIC_BACKEND_URL=https://health-tracker-pro-11.preview.emergentagent.com
 ```
 
 ## 📊 MongoDB Koleksiyonları

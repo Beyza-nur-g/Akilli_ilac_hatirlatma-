@@ -11,7 +11,7 @@ import sys
 import os
 
 # Backend URL from frontend .env
-BACKEND_URL = "https://drugalert.preview.emergentagent.com/api"
+BACKEND_URL = "https://health-tracker-pro-11.preview.emergentagent.com/api"
 
 class BackendTester:
     def __init__(self):
