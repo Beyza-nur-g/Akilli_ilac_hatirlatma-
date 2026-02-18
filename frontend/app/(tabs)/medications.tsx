@@ -103,13 +103,13 @@ export default function MedicationsScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {medications.length === 0 ? (
-          <Card>
+          <AppCard>
             <Text style={styles.emptyText}>Henüz ilaç eklenmedi</Text>
             <Text style={styles.emptySubtext}>Yukarıdaki butonu kullanarak ilaç ekleyin</Text>
-          </Card>
+          </AppCard>
         ) : (
           medications.map((med) => (
-            <Card key={med.id} style={styles.medicationCard}>
+            <AppCard key={med.id} style={styles.medicationCard}>
               <View style={styles.medicationHeader}>
                 <View style={styles.medicationInfo}>
                   <Text style={styles.medicationName}>{med.name}</Text>
@@ -130,7 +130,7 @@ export default function MedicationsScreen() {
                   icon="trash"
                 />
               </View>
-            </Card>
+            </AppCard>
           ))
         )}
       </ScrollView>

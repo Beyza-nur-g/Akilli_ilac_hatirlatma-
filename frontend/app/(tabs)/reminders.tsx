@@ -15,7 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMedicationStore } from '../../src/store/medicationStore';
 import { useReminderStore } from '../../src/store/reminderStore';
-import { Card, Button } from '../../src/components/UI';
+import { AppCard, Button } from '../../src/components/UI';
 import { Ionicons } from '@expo/vector-icons';
 import { Picker } from '@react-native-picker/picker';
 
@@ -129,15 +129,15 @@ export default function RemindersScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {reminders.length === 0 ? (
-          <Card>
+          <AppCard>
             <Text style={styles.emptyText}>Henüz hatırlatıcı eklenmedi</Text>
             <Text style={styles.emptySubtext}>Yukarıdaki butonu kullanarak hatırlatıcı ekleyin</Text>
-          </Card>
+          </AppCard>
         ) : (
           reminders.map((reminder) => {
             const medication = medications.find((m) => m.id === reminder.medication_id);
             return (
-              <Card key={reminder.id} style={styles.reminderCard}>
+              <AppCard key={reminder.id} style={styles.reminderCard}>
                 <View style={styles.reminderHeader}>
                   <View style={styles.reminderInfo}>
                     <Text style={styles.medicationName}>{medication?.name || 'Bilinmiyor'}</Text>
@@ -167,7 +167,7 @@ export default function RemindersScreen() {
                     />
                   </View>
                 </View>
-              </Card>
+              </AppCard>
             );
           })
         )}

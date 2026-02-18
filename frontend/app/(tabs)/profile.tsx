@@ -9,7 +9,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '../../src/store/authStore';
-import { Card, Button } from '../../src/components/UI';
+import { AppCard, Button } from '../../src/components/UI';
 import { Ionicons } from '@expo/vector-icons';
 
 export default function ProfileScreen() {
@@ -46,7 +46,7 @@ export default function ProfileScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Card style={styles.profileCard}>
+        <AppCard style={styles.profileCard}>
           <View style={styles.avatarContainer}>
             <View style={styles.avatar}>
               <Ionicons name="person" size={48} color="#fff" />
@@ -54,20 +54,20 @@ export default function ProfileScreen() {
           </View>
           <Text style={styles.name}>{user.full_name}</Text>
           <Text style={styles.email}>{user.email}</Text>
-        </Card>
+        </AppCard>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Kişisel Bilgiler</Text>
           
-          <Card style={styles.infoCard}>
+          <AppCard style={styles.infoCard}>
             <View style={styles.infoRow}>
               <Ionicons name="calendar-outline" size={20} color="#757575" />
               <Text style={styles.infoLabel}>Doğum Tarihi:</Text>
               <Text style={styles.infoValue}>{user.birth_date}</Text>
             </View>
-          </Card>
+          </AppCard>
 
-          <Card style={styles.infoCard}>
+          <AppCard style={styles.infoCard}>
             <View style={styles.infoRow}>
               <Ionicons name="person-outline" size={20} color="#757575" />
               <Text style={styles.infoLabel}>Cinsiyet:</Text>
@@ -75,44 +75,44 @@ export default function ProfileScreen() {
                 {user.gender === 'male' ? 'Erkek' : user.gender === 'female' ? 'Kadın' : 'Diğer'}
               </Text>
             </View>
-          </Card>
+          </AppCard>
 
           {user.pregnancy_status && (
-            <Card style={styles.infoCard}>
+            <AppCard style={styles.infoCard}>
               <View style={styles.infoRow}>
                 <Ionicons name="heart-outline" size={20} color="#f44336" />
                 <Text style={styles.infoLabel}>Hamilelik:</Text>
                 <Text style={[styles.infoValue, { color: '#f44336' }]}>Evet</Text>
               </View>
-            </Card>
+            </AppCard>
           )}
         </View>
 
         {user.chronic_diseases && user.chronic_diseases.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Kronik Hastalıklar</Text>
-            <Card>
+            <AppCard>
               {user.chronic_diseases.map((disease, index) => (
                 <View key={index} style={styles.listItem}>
                   <Ionicons name="medical" size={20} color="#f44336" />
                   <Text style={styles.listText}>{disease}</Text>
                 </View>
               ))}
-            </Card>
+            </AppCard>
           </View>
         )}
 
         {user.allergies && user.allergies.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Alerjiler</Text>
-            <Card style={styles.allergyCard}>
+            <AppCard style={styles.allergyCard}>
               {user.allergies.map((allergy, index) => (
                 <View key={index} style={styles.listItem}>
                   <Ionicons name="warning" size={20} color="#FF9800" />
                   <Text style={styles.listText}>{allergy}</Text>
                 </View>
               ))}
-            </Card>
+            </AppCard>
           </View>
         )}
 
