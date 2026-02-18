@@ -27,6 +27,39 @@ export enum LogAction {
   MISSED = 'missed'
 }
 
+export enum Relation {
+  SELF = 'self',
+  SPOUSE = 'spouse',
+  MOTHER = 'mother',
+  FATHER = 'father',
+  SON = 'son',
+  DAUGHTER = 'daughter',
+  BROTHER = 'brother',
+  SISTER = 'sister',
+  OTHER = 'other'
+}
+
+export enum MedicationShape {
+  CAPSULE = 'capsule',
+  TABLET = 'tablet',
+  SYRUP = 'syrup',
+  INJECTION = 'injection',
+  CREAM = 'cream',
+  DROPS = 'drops'
+}
+
+export enum MealRule {
+  NONE = 'none',
+  HUNGRY = 'hungry',
+  FULL_BEFORE_60 = 'full_before_60'
+}
+
+export enum RiskLevel {
+  LOW = 'low',
+  MEDIUM = 'medium',
+  HIGH = 'high'
+}
+
 export interface Patient {
   uid: string;
   full_name: string;
