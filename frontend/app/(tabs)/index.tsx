@@ -6,25 +6,31 @@ import {
   ScrollView,
   RefreshControl,
   TouchableOpacity,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { useAuthStore } from '../../src/store/authStore';
 import { useMedicationStore } from '../../src/store/medicationStore';
 import { useReminderStore } from '../../src/store/reminderStore';
-import { Card } from '../../src/components/Common';
+import { useActiveMemberStore } from '../../src/store/activeMemberStore';
+import { AppCard, Button, Chip, EmptyState } from '../../src/components/UI';
+import { colors, spacing, typography } from '../../src/theme';
 import { Ionicons } from '@expo/vector-icons';
-import { format, isToday, parseISO } from 'date-fns';
+import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
 
 export default function DashboardScreen() {
+  const router = useRouter();
   const { user } = useAuthStore();
   const { medications, fetchMedications } = useMedicationStore();
   const { reminders, fetchReminders } = useReminderStore();
+  const { activeMemberId, activeMemberName } = useActiveMemberStore();
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [activeMemberId]);
 
   const loadData = async () => {
     try {
@@ -40,109 +46,156 @@ export default function DashboardScreen() {
     setRefreshing(false);
   };
 
-  // Bugunun hatirlaticilari
-  const todayReminders = reminders.filter((r) => {
-    if (!r.enabled) return false;
-    const startDate = parseISO(r.start_date);
-    const endDate = r.end_date ? parseISO(r.end_date) : null;
-    const today = new Date();
-    return today >= startDate && (!endDate || today <= endDate);
-  });
+  const filteredMedications = medications.filter(
+    (m) => (activeMemberId ? m.member_id === activeMemberId : !m.member_id)
+  );
 
-  // Toplam doz sayisi
-  const totalDosesToday = todayReminders.reduce((sum, r) => sum + r.times.length, 0);
+  const filteredReminders = reminders.filter((r) => {
+    if (!r.enabled) return false;
+    return activeMemberId ? r.member_id === activeMemberId : !r.member_id;
+  });
 
   return (
     <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.greeting}>Merhaba, {user?.full_name?.split(' ')[0]}!</Text>
+          <Text style={styles.date}>{format(new Date(), 'dd MMMM yyyy', { locale: tr })}</Text>
+        </View>
+        <TouchableOpacity onPress={() => router.push('/(tabs)/profile')}>
+          <View style={styles.avatar}>
+            <Ionicons name="person" size={24} color={colors.white} />
+          </View>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.activeProfile}>
+        <Text style={styles.activeLabel}>Aktif Profil:</Text>
+        <Chip label={activeMemberName} icon="person" color={colors.primary} />
+      </View>
+
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <View style={styles.header}>
-          <Text style={styles.greeting}>Merhaba, {user?.full_name?.split(' ')[0]}!</Text>
-          <Text style={styles.date}>{format(new Date(), 'dd MMMM yyyy, EEEE', { locale: tr })}</Text>
-        </View>
-
-        <Card style={styles.summaryCard}>
+        <AppCard style={styles.summaryCard}>
           <View style={styles.summaryRow}>
             <View style={styles.summaryItem}>
-              <Ionicons name="medical" size={32} color="#2196F3" />
-              <Text style={styles.summaryNumber}>{medications.length}</Text>
+              <Ionicons name="medical" size={32} color={colors.primary} />
+              <Text style={styles.summaryNumber}>{filteredMedications.length}</Text>
               <Text style={styles.summaryLabel}>İlaç</Text>
             </View>
             <View style={styles.summaryItem}>
-              <Ionicons name="alarm" size={32} color="#4CAF50" />
-              <Text style={styles.summaryNumber}>{todayReminders.length}</Text>
-              <Text style={styles.summaryLabel}>Aktif Hatırlatıcı</Text>
+              <Ionicons name="alarm" size={32} color={colors.success} />
+              <Text style={styles.summaryNumber}>{filteredReminders.length}</Text>
+              <Text style={styles.summaryLabel}>Hatırlatıcı</Text>
             </View>
             <View style={styles.summaryItem}>
-              <Ionicons name="time" size={32} color="#FF9800" />
-              <Text style={styles.summaryNumber}>{totalDosesToday}</Text>
-              <Text style={styles.summaryLabel}>Bugünkü Doz</Text>
+              <Ionicons name="checkmark-circle" size={32} color={colors.secondary} />
+              <Text style={styles.summaryNumber}>0</Text>
+              <Text style={styles.summaryLabel}>Bugün Alındı</Text>
             </View>
           </View>
-        </Card>
+        </AppCard>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Bugünkü Hatırlatıcılar</Text>
-          {todayReminders.length === 0 ? (
-            <Card>
-              <Text style={styles.emptyText}>Bugün için aktif hatırlatıcı yok</Text>
-            </Card>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Hızlı İşlemler</Text>
+          </View>
+          <View style={styles.quickActions}>
+            <TouchableOpacity
+              style={styles.quickAction}
+              onPress={() => router.push('/(tabs)/medications')}
+            >
+              <View style={[styles.quickActionIcon, { backgroundColor: colors.primary + '20' }]}>
+                <Ionicons name="add-circle" size={32} color={colors.primary} />
+              </View>
+              <Text style={styles.quickActionText}>İlaç Ekle</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.quickAction}
+              onPress={() => router.push('/(tabs)/reminders')}
+            >
+              <View style={[styles.quickActionIcon, { backgroundColor: colors.success + '20' }]}>
+                <Ionicons name="alarm" size={32} color={colors.success} />
+              </View>
+              <Text style={styles.quickActionText}>Hatırlatıcı</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.quickAction}
+              onPress={() => router.push('/(tabs)/ocr')}
+            >
+              <View style={[styles.quickActionIcon, { backgroundColor: colors.warning + '20' }]}>
+                <Ionicons name="camera" size={32} color={colors.warning} />
+              </View>
+              <Text style={styles.quickActionText}>İlaç Tara</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.quickAction}
+              onPress={() => router.push('/(tabs)/chat')}
+            >
+              <View style={[styles.quickActionIcon, { backgroundColor: colors.secondary + '20' }]}>
+                <Ionicons name="chatbubbles" size={32} color={colors.secondary} />
+              </View>
+              <Text style={styles.quickActionText}>Asistan</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>İlaçlarım</Text>
+          {filteredMedications.length === 0 ? (
+            <AppCard>
+              <EmptyState
+                icon="medical"
+                title="İlaç eklenmedi"
+                description="İlaç ekleyerek hatırlatıcı kurabilirsiniz"
+                actionLabel="İlaç Ekle"
+                onAction={() => router.push('/(tabs)/medications')}
+              />
+            </AppCard>
           ) : (
-            todayReminders.map((reminder) => {
-              const medication = medications.find((m) => m.id === reminder.medication_id);
-              return (
-                <Card key={reminder.id} style={styles.reminderCard}>
-                  <View style={styles.reminderHeader}>
-                    <Text style={styles.medicationName}>{medication?.name || 'Bilinmiyor'}</Text>
-                    <View
-                      style={[
-                        styles.statusBadge,
-                        { backgroundColor: reminder.enabled ? '#4CAF50' : '#9E9E9E' },
-                      ]}
-                    >
-                      <Text style={styles.statusText}>
-                        {reminder.enabled ? 'Aktif' : 'Pasif'}
-                      </Text>
-                    </View>
+            filteredMedications.slice(0, 3).map((med) => (
+              <AppCard key={med.id} style={styles.medicationCard}>
+                <View style={styles.medicationRow}>
+                  <View
+                    style={[
+                      styles.medicationIcon,
+                      { backgroundColor: med.appearance?.color || colors.primary },
+                    ]}
+                  >
+                    <Ionicons name="medical" size={24} color={colors.white} />
                   </View>
-                  <Text style={styles.dosageText}>{medication?.dosage_text}</Text>
-                  <View style={styles.timesContainer}>
-                    {reminder.times.map((time, index) => (
-                      <View key={index} style={styles.timePill}>
-                        <Ionicons name="time-outline" size={16} color="#2196F3" />
-                        <Text style={styles.timeText}>{time}</Text>
-                      </View>
-                    ))}
+                  <View style={styles.medicationInfo}>
+                    <Text style={styles.medicationName}>{med.name}</Text>
+                    {med.dosage_text && (
+                      <Text style={styles.medicationDosage}>{med.dosage_text}</Text>
+                    )}
                   </View>
-                </Card>
-              );
-            })
+                </View>
+              </AppCard>
+            ))
+          )}
+          {filteredMedications.length > 3 && (
+            <Button
+              title="Tümünü Gör"
+              onPress={() => router.push('/(tabs)/medications')}
+              variant="outline"
+            />
           )}
         </View>
 
-        {user?.chronic_diseases && user.chronic_diseases.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Sağlık Bilgileri</Text>
-            <Card>
-              <View style={styles.healthRow}>
-                <Ionicons name="fitness" size={20} color="#f44336" />
-                <Text style={styles.healthLabel}>Kronik Hastalıklar:</Text>
-              </View>
-              <Text style={styles.healthValue}>{user.chronic_diseases.join(', ')}</Text>
-            </Card>
-          </View>
-        )}
-
         {user?.allergies && user.allergies.length > 0 && (
-          <Card style={styles.warningCard}>
+          <AppCard style={styles.warningCard}>
             <View style={styles.warningHeader}>
-              <Ionicons name="warning" size={24} color="#FF9800" />
+              <Ionicons name="warning" size={24} color={colors.error} />
               <Text style={styles.warningTitle}>Alerjileriniz</Text>
             </View>
             <Text style={styles.warningText}>{user.allergies.join(', ')}</Text>
-          </Card>
+          </AppCard>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -152,27 +205,49 @@ export default function DashboardScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
-  },
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 32,
+    backgroundColor: colors.background,
   },
   header: {
-    marginBottom: 24,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: spacing.md,
+    backgroundColor: colors.white,
   },
   greeting: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#212121',
-    marginBottom: 4,
+    ...typography.h3,
+    color: colors.textPrimary,
   },
   date: {
-    fontSize: 16,
-    color: '#757575',
+    ...typography.caption,
+    color: colors.textSecondary,
+    marginTop: spacing.xs,
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  activeProfile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: spacing.md,
+    backgroundColor: colors.primary + '10',
+    gap: spacing.sm,
+  },
+  activeLabel: {
+    ...typography.body2,
+    color: colors.textSecondary,
+  },
+  scrollContent: {
+    padding: spacing.md,
+    gap: spacing.md,
   },
   summaryCard: {
-    marginBottom: 24,
+    backgroundColor: colors.white,
   },
   summaryRow: {
     flexDirection: 'row',
@@ -180,114 +255,95 @@ const styles = StyleSheet.create({
   },
   summaryItem: {
     alignItems: 'center',
+    gap: spacing.xs,
   },
   summaryNumber: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#212121',
-    marginTop: 8,
+    ...typography.h2,
+    color: colors.textPrimary,
+    fontWeight: '700',
   },
   summaryLabel: {
-    fontSize: 12,
-    color: '#757575',
-    marginTop: 4,
+    ...typography.caption,
+    color: colors.textSecondary,
   },
   section: {
-    marginBottom: 24,
+    gap: spacing.md,
   },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#212121',
-    marginBottom: 12,
-  },
-  emptyText: {
-    textAlign: 'center',
-    color: '#757575',
-    fontSize: 16,
-  },
-  reminderCard: {
-    marginBottom: 12,
-  },
-  reminderHeader: {
+  sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
   },
-  medicationName: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#212121',
+  sectionTitle: {
+    ...typography.h4,
+    color: colors.textPrimary,
+  },
+  quickActions: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  quickAction: {
+    flex: 1,
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  quickActionIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickActionText: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    textAlign: 'center',
+  },
+  medicationCard: {
+    marginBottom: spacing.sm,
+  },
+  medicationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  medicationIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  medicationInfo: {
     flex: 1,
   },
-  statusBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  statusText: {
-    color: '#fff',
-    fontSize: 12,
+  medicationName: {
+    ...typography.body1,
     fontWeight: '600',
+    color: colors.textPrimary,
   },
-  dosageText: {
-    fontSize: 14,
-    color: '#757575',
-    marginBottom: 12,
-  },
-  timesContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  timePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#E3F2FD',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    gap: 4,
-  },
-  timeText: {
-    color: '#2196F3',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  healthRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
-  },
-  healthLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#212121',
-  },
-  healthValue: {
-    fontSize: 14,
-    color: '#757575',
+  medicationDosage: {
+    ...typography.caption,
+    color: colors.textSecondary,
   },
   warningCard: {
-    backgroundColor: '#FFF3E0',
+    backgroundColor: colors.error + '10',
     borderLeftWidth: 4,
-    borderLeftColor: '#FF9800',
+    borderLeftColor: colors.error,
   },
   warningHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
   },
   warningTitle: {
-    fontSize: 16,
+    ...typography.body1,
     fontWeight: '600',
-    color: '#E65100',
+    color: colors.error,
   },
   warningText: {
-    fontSize: 14,
-    color: '#E65100',
+    ...typography.body2,
+    color: colors.textPrimary,
   },
 });
