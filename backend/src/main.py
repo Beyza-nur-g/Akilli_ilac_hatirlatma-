@@ -8,8 +8,8 @@ from src.modules.medications.routes import router as medications_router
 from src.modules.reminders.routes import router as reminders_router
 from src.modules.logs.routes import router as logs_router
 from src.modules.family.routes import router as family_router
-from src.modules.chat import router as chat_router
-from src.modules.ocr import router as ocr_router
+from src.modules.chat.routes import router as chat_router
+from src.modules.ocr.routes import router as ocr_router
 
 app = FastAPI(
     title="İlaç Hatırlatma API",
