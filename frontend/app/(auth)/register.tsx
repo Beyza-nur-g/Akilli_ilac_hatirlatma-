@@ -13,7 +13,7 @@ import {
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuthStore } from '../../src/store/authStore';
-import { Button } from '../../src/components/Common';
+import { Button } from '../../src/components/UI';
 import { Picker } from '@react-native-picker/picker';
 
 export default function RegisterScreen() {

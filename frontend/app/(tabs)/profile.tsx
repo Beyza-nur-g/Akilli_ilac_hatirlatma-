@@ -9,7 +9,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '../../src/store/authStore';
-import { Card, Button } from '../../src/components/Common';
+import { Card, Button } from '../../src/components/UI';
 import { Ionicons } from '@expo/vector-icons';
 
 export default function ProfileScreen() {

@@ -15,7 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMedicationStore } from '../../src/store/medicationStore';
 import { useReminderStore } from '../../src/store/reminderStore';
-import { Card, Button } from '../../src/components/Common';
+import { Card, Button } from '../../src/components/UI';
 import { Ionicons } from '@expo/vector-icons';
 import { Picker } from '@react-native-picker/picker';
 
