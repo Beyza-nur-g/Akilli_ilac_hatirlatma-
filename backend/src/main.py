@@ -46,6 +46,9 @@ app.include_router(patient_router, prefix=API_PREFIX)
 app.include_router(medications_router, prefix=API_PREFIX)
 app.include_router(reminders_router, prefix=API_PREFIX)
 app.include_router(logs_router, prefix=API_PREFIX)
+app.include_router(family_router, prefix=API_PREFIX)
+app.include_router(chat_router, prefix=API_PREFIX)
+app.include_router(ocr_router, prefix=API_PREFIX)
 
 if __name__ == "__main__":
     import uvicorn
