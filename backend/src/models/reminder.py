@@ -17,6 +17,15 @@ class Weekday(str, Enum):
     SATURDAY = "saturday"
     SUNDAY = "sunday"
 
+class MealRule(str, Enum):
+    NONE = "none"
+    HUNGRY = "hungry"
+    FULL_BEFORE_60 = "full_before_60"
+
+class FamilyNotify(BaseModel):
+    enabled: bool = False
+    member_ids: List[str] = Field(default_factory=list)
+
 class ReminderBase(BaseModel):
     medication_id: str
     start_date: str  # YYYY-MM-DD
@@ -26,6 +35,9 @@ class ReminderBase(BaseModel):
     weekly_days: Optional[List[Weekday]] = None
     enabled: bool = True
     timezone: str = "Europe/Istanbul"
+    notify_before_minutes: int = Field(default=0, ge=0, le=120)  # 0-120 minutes
+    meal_rule: MealRule = MealRule.NONE
+    family_notify: FamilyNotify = Field(default_factory=lambda: FamilyNotify())
 
     @field_validator('times')
     @classmethod
