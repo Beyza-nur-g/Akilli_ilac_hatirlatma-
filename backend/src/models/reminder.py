@@ -62,10 +62,14 @@ class ReminderUpdate(BaseModel):
     weekly_days: Optional[List[Weekday]] = None
     enabled: Optional[bool] = None
     timezone: Optional[str] = None
+    notify_before_minutes: Optional[int] = Field(None, ge=0, le=120)
+    meal_rule: Optional[MealRule] = None
+    family_notify: Optional[FamilyNotify] = None
 
 class ReminderResponse(ReminderBase):
     id: str
     uid: str
+    member_id: Optional[str] = None  # None = self
     created_at: datetime
     updated_at: datetime
 
