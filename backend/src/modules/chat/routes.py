@@ -79,7 +79,7 @@ def generate_safe_response(text: str, context: dict = None) -> dict:
     
     # Default safe response
     return {
-        "reply": f"Anladım. İlacınız hakkında size genel bilgiler verebilirim, ancak tıbbi tavsiye veremem. Lütfen spesifik sorularınızı doktorunuza yöneltin. Ben size hatırlatmalarınızı takip etmenizde ve ilaç düzeninizi korumakta yardımcı olabilirim.",
+        "reply": "Anladım. İlacınız hakkında size genel bilgiler verebilirim, ancak tıbbi tavsiye veremem. Lütfen spesifik sorularınızı doktorunuza yöneltin. Ben size hatırlatmalarınızı takip etmenizde ve ilaç düzeninizi korumakta yardımcı olabilirim.",
         "safety_note": "💡 Bu bilgilendirme amaçlıdır. Sağlık sorunlarınız için doktorunuza danışın.",
         "risk_level": RiskLevel.LOW
     }
