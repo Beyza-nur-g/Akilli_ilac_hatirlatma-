@@ -7,7 +7,7 @@ from src.modules.patient.routes import router as patient_router
 from src.modules.medications.routes import router as medications_router
 from src.modules.reminders.routes import router as reminders_router
 from src.modules.logs.routes import router as logs_router
-from src.modules.family import router as family_router
+from src.modules.family.routes import router as family_router
 from src.modules.chat import router as chat_router
 from src.modules.ocr import router as ocr_router
 
