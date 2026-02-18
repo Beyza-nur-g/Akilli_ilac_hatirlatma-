@@ -1,6 +1,19 @@
 from pydantic import BaseModel, Field
 from typing import Optional
 from datetime import datetime
+from enum import Enum
+
+class MedicationShape(str, Enum):
+    CAPSULE = "capsule"
+    TABLET = "tablet"
+    SYRUP = "syrup"
+    INJECTION = "injection"
+    CREAM = "cream"
+    DROPS = "drops"
+
+class AppearanceModel(BaseModel):
+    shape: MedicationShape
+    color: str  # hex color code
 
 class MedicationBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=200)
@@ -8,6 +21,7 @@ class MedicationBase(BaseModel):
     dosage_text: Optional[str] = Field(None, max_length=200)
     usage_note: Optional[str] = Field(None, max_length=500)
     barcode: Optional[str] = Field(None, max_length=100)
+    appearance: AppearanceModel
 
 class MedicationCreate(MedicationBase):
     pass
