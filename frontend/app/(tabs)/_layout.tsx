@@ -1,8 +1,12 @@
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../src/theme';
+import { useEffect } from 'react';
 
 export default function TabsLayout() {
+  const router = useRouter();
+  const pathname = usePathname();
+
   return (
     <Tabs
       screenOptions={{
@@ -27,6 +31,12 @@ export default function TabsLayout() {
             <Ionicons name="home" size={size} color={color} />
           ),
         }}
+        listeners={{
+          tabPress: (e) => {
+            // Always navigate to index when home tab is pressed
+            router.push('/(tabs)');
+          },
+        }}
       />
       <Tabs.Screen
         name="medications"
@@ -47,6 +57,15 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="measurements"
+        options={{
+          title: 'Ölçümler',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="fitness" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="family"
         options={{
           title: 'Ailem',
@@ -58,25 +77,19 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="chat"
         options={{
-          title: 'Asistan',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="chatbubbles" size={size} color={color} />
-          ),
+          href: null, // Hidden from tabs
         }}
       />
       <Tabs.Screen
         name="ocr"
         options={{
-          title: 'Tanıma',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="camera" size={size} color={color} />
-          ),
+          href: null, // Hidden from tabs
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          href: null, // Hidden from tabs, accessible via header
+          href: null, // Hidden from tabs
         }}
       />
     </Tabs>
