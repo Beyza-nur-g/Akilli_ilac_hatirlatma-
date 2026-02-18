@@ -69,25 +69,49 @@ export interface Patient {
   pregnancy_status: boolean;
   chronic_diseases: string[];
   allergies: string[];
+  emergency_contact?: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface FamilyMember {
+  id: string;
+  owner_user_id: string;
+  name: string;
+  relation: Relation;
+  birth_date?: string;
+  note?: string;
+  created_at: string;
+}
+
+export interface MedicationAppearance {
+  shape: MedicationShape;
+  color: string;
 }
 
 export interface Medication {
   id: string;
   uid: string;
+  member_id?: string;
   name: string;
   active_ingredient?: string;
   dosage_text?: string;
   usage_note?: string;
   barcode?: string;
+  appearance: MedicationAppearance;
   created_at: string;
   updated_at: string;
+}
+
+export interface FamilyNotify {
+  enabled: boolean;
+  member_ids: string[];
 }
 
 export interface Reminder {
   id: string;
   uid: string;
+  member_id?: string;
   medication_id: string;
   start_date: string;
   end_date?: string;
@@ -96,6 +120,9 @@ export interface Reminder {
   weekly_days?: Weekday[];
   enabled: boolean;
   timezone: string;
+  notify_before_minutes: number;
+  meal_rule: MealRule;
+  family_notify: FamilyNotify;
   created_at: string;
   updated_at: string;
 }
@@ -110,4 +137,23 @@ export interface ReminderLog {
   action_at: string;
   snooze_minutes?: number;
   created_at: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  owner_user_id: string;
+  member_id?: string;
+  role: 'user' | 'assistant';
+  text: string;
+  risk_level?: RiskLevel;
+  safety_note?: string;
+  created_at: string;
+}
+
+export interface OCRAnalysis {
+  detected_medicine_name: string;
+  usage_area: string;
+  warnings: string[];
+  confidence: string;
+  raw_analysis: string;
 }
