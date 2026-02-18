@@ -11,38 +11,27 @@ import {
   KeyboardAvoidingView,
   Platform,
   TouchableOpacity,
-  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useMeasurementStore, MeasurementType } from '../../src/store/measurementStore';
+import { useMeasurementStore } from '../../src/store/measurementStore';
 import { useActiveMemberStore } from '../../src/store/activeMemberStore';
-import { AppCard, Button, IconButton, EmptyState, Chip } from '../../src/components/UI';
+import { AppCard, Button, IconButton, EmptyState } from '../../src/components/UI';
 import { colors, spacing, typography, borderRadius } from '../../src/theme';
 import { Ionicons } from '@expo/vector-icons';
-import { VictoryChart, VictoryLine, VictoryTheme, VictoryAxis, VictoryScatter } from 'victory-native';
-import { format, subDays } from 'date-fns';
-import { tr } from 'date-fns/locale';
-
-const screenWidth = Dimensions.get('window').width;
 
 export default function MeasurementsScreen() {
   const router = useRouter();
-  const { types, measurements, fetchTypes, addType, deleteType, fetchMeasurements, addMeasurement, deleteMeasurement, isLoading } = useMeasurementStore();
+  const { types, measurements, fetchTypes, addType, deleteType, fetchMeasurements, isLoading } = useMeasurementStore();
   const { activeMemberId, activeMemberName } = useActiveMemberStore();
   const [refreshing, setRefreshing] = useState(false);
   const [addTypeModal, setAddTypeModal] = useState(false);
-  const [addMeasurementModal, setAddMeasurementModal] = useState(false);
-  const [selectedTypeId, setSelectedTypeId] = useState<string | null>(null);
   const [typeForm, setTypeForm] = useState({
     name: '',
     unit: '',
     target_min: '',
     target_max: '',
-  });
-  const [measurementForm, setMeasurementForm] = useState({
-    value: '',
-    note: '',
+    icon: 'fitness',
   });
 
   useEffect(() => {
@@ -77,57 +66,35 @@ export default function MeasurementsScreen() {
         type: 'custom',
         target_min: typeForm.target_min ? parseFloat(typeForm.target_min) : undefined,
         target_max: typeForm.target_max ? parseFloat(typeForm.target_max) : undefined,
-        icon: 'fitness',
+        icon: typeForm.icon,
       });
       setAddTypeModal(false);
-      setTypeForm({ name: '', unit: '', target_min: '', target_max: '' });
+      setTypeForm({ name: '', unit: '', target_min: '', target_max: '', icon: 'fitness' });
       Alert.alert('Başarılı', 'Ölçüm tipi eklendi');
     } catch (error: any) {
       Alert.alert('Hata', error.message);
     }
   };
 
-  const handleAddMeasurement = async () => {
-    if (!selectedTypeId || !measurementForm.value.trim()) {
-      Alert.alert('Hata', 'Ölçüm tipi ve değer zorunludur');
-      return;
-    }
-
-    try {
-      await addMeasurement({
-        measurement_type_id: selectedTypeId,
-        member_id: activeMemberId || undefined,
-        value: parseFloat(measurementForm.value),
-        note: measurementForm.note || undefined,
-      });
-      setAddMeasurementModal(false);
-      setSelectedTypeId(null);
-      setMeasurementForm({ value: '', note: '' });
-      await fetchMeasurements({ member_id: activeMemberId || undefined });
-      Alert.alert('Başarılı', 'Ölçüm kaydedildi');
-    } catch (error: any) {
-      Alert.alert('Hata', error.message);
-    }
+  const getMeasurementCount = (typeId: string) => {
+    return measurements.filter((m) => m.measurement_type_id === typeId).length;
   };
 
-  const getChartData = (typeId: string) => {
-    const filtered = measurements
-      .filter((m) => m.measurement_type_id === typeId)
-      .sort((a, b) => new Date(a.measured_at).getTime() - new Date(b.measured_at).getTime())
-      .slice(-10);
-
-    return filtered.map((m) => ({
-      x: format(new Date(m.measured_at), 'dd/MM'),
-      y: m.value,
-    }));
+  const getLatestMeasurement = (typeId: string) => {
+    const filtered = measurements.filter((m) => m.measurement_type_id === typeId);
+    return filtered.length > 0 ? filtered[0] : null;
   };
 
   const quickTypes = [
-    { name: 'Kan Şekeri', unit: 'mg/dL', icon: 'water' },
-    { name: 'Tansiyon', unit: 'mmHg', icon: 'heart' },
-    { name: 'Nabız', unit: 'bpm', icon: 'pulse' },
-    { name: 'Ateş', unit: '°C', icon: 'thermometer' },
+    { name: 'Kan Şekeri', unit: 'mg/dL', icon: 'water', target_min: 70, target_max: 140 },
+    { name: 'Tansiyon', unit: 'mmHg', icon: 'heart', target_min: 90, target_max: 140 },
+    { name: 'Nabız', unit: 'bpm', icon: 'pulse', target_min: 60, target_max: 100 },
+    { name: 'Ateş', unit: '°C', icon: 'thermometer', target_min: 36, target_max: 37.5 },
+    { name: 'Kilo', unit: 'kg', icon: 'scale' },
+    { name: 'Oksijen', unit: '%', icon: 'medical', target_min: 95, target_max: 100 },
   ];
+
+  const iconOptions = ['fitness', 'water', 'heart', 'pulse', 'thermometer', 'scale', 'medical'];
 
   return (
     <SafeAreaView style={styles.container}>
@@ -144,194 +111,143 @@ export default function MeasurementsScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {types.length === 0 ? (
-          <EmptyState
-            icon="fitness"
-            title="Ölçüm tipi eklenmedi"
-            description="Takip etmek istediğiniz ölçümleri ekleyin"
-            actionLabel="Yeni Ölçüm Tipi"
-            onAction={() => setAddTypeModal(true)}
-          />
-        ) : (
-          <>
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Hızlı Ölçüm Ekle</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View style={styles.quickTypes}>
-                  {types.map((type) => (
-                    <TouchableOpacity
-                      key={type.id}
-                      style={styles.quickType}
-                      onPress={() => {
-                        setSelectedTypeId(type.id);
-                        setAddMeasurementModal(true);
-                      }}
-                    >
-                      <View style={styles.quickTypeIcon}>
-                        <Ionicons name="add-circle" size={24} color={colors.primary} />
-                      </View>
-                      <Text style={styles.quickTypeName}>{type.name}</Text>
-                      <Text style={styles.quickTypeUnit}>{type.unit}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </ScrollView>
-            </View>
+          <View>
+            <EmptyState
+              icon="fitness"
+              title="Ölçüm tipi eklenmedi"
+              description="Takip etmek istediğiniz ölçümleri ekleyin"
+            />
 
-            {types.map((type) => {
-              const typeMeasurements = measurements.filter((m) => m.measurement_type_id === type.id);
-              const latest = typeMeasurements[0];
-              const chartData = getChartData(type.id);
-
-              return (
-                <AppCard key={type.id} style={styles.typeCard}>
-                  <View style={styles.typeHeader}>
-                    <View style={styles.typeInfo}>
-                      <View style={styles.typeIconContainer}>
-                        <Ionicons name="fitness" size={24} color={colors.primary} />
-                      </View>
-                      <View>
-                        <Text style={styles.typeName}>{type.name}</Text>
-                        {latest && (
-                          <Text style={styles.latestValue}>
-                            Son: {latest.value} {type.unit}
-                          </Text>
-                        )}
-                      </View>
+            <View style={styles.quickStartSection}>
+              <Text style={styles.sectionTitle}>Hızlı Başlangıç</Text>
+              <Text style={styles.sectionDescription}>Yaygın kullanılan ölçüm tiplerini hızlıca ekleyin</Text>
+              <View style={styles.quickStartGrid}>
+                {quickTypes.map((preset, index) => (
+                  <TouchableOpacity
+                    key={index}
+                    style={styles.quickStartCard}
+                    onPress={async () => {
+                      try {
+                        await addType({
+                          name: preset.name,
+                          unit: preset.unit,
+                          type: 'custom',
+                          icon: preset.icon,
+                          target_min: preset.target_min,
+                          target_max: preset.target_max,
+                        });
+                        Alert.alert('Başarılı', `${preset.name} eklendi`);
+                      } catch (error: any) {
+                        Alert.alert('Hata', error.message);
+                      }
+                    }}
+                  >
+                    <View style={styles.quickStartIcon}>
+                      <Ionicons name={preset.icon as any} size={28} color={colors.primary} />
                     </View>
-                    <View style={styles.typeActions}>
-                      <IconButton
-                        icon="add-circle"
-                        onPress={() => {
-                          setSelectedTypeId(type.id);
-                          setAddMeasurementModal(true);
-                        }}
-                        color={colors.primary}
-                        size="sm"
-                      />
-                      <IconButton
-                        icon="trash"
-                        onPress={() => {
-                          Alert.alert(
-                            'Sil',
-                            `${type.name} ölçüm tipini silmek istediğinizden emin misiniz?`,
-                            [
-                              { text: 'İptal', style: 'cancel' },
-                              {
-                                text: 'Sil',
-                                style: 'destructive',
-                                onPress: async () => {
-                                  try {
-                                    await deleteType(type.id);
-                                    Alert.alert('Başarılı', 'Ölçüm tipi silindi');
-                                  } catch (error: any) {
-                                    Alert.alert('Hata', error.message);
-                                  }
-                                },
-                              },
-                            ]
-                          );
-                        }}
-                        color={colors.error}
-                        size="sm"
-                      />
-                    </View>
-                  </View>
-
-                  {chartData.length > 1 && (
-                    <View style={styles.chartContainer}>
-                      <VictoryChart
-                        theme={VictoryTheme.material}
-                        width={screenWidth - 64}
-                        height={200}
-                        padding={{ top: 20, bottom: 40, left: 50, right: 20 }}
-                      >
-                        <VictoryAxis
-                          style={{
-                            tickLabels: { fontSize: 10, fill: colors.textSecondary },
-                          }}
-                        />
-                        <VictoryAxis
-                          dependentAxis
-                          style={{
-                            tickLabels: { fontSize: 10, fill: colors.textSecondary },
-                          }}
-                        />
-                        <VictoryLine
-                          data={chartData}
-                          style={{
-                            data: { stroke: colors.primary, strokeWidth: 2 },
-                          }}
-                        />
-                        <VictoryScatter
-                          data={chartData}
-                          size={4}
-                          style={{
-                            data: { fill: colors.primary },
-                          }}
-                        />
-                      </VictoryChart>
-                    </View>
-                  )}
-
-                  {typeMeasurements.length > 0 && (
-                    <View style={styles.measurements}>
-                      <Text style={styles.measurementsTitle}>Son Kayıtlar</Text>
-                      {typeMeasurements.slice(0, 3).map((m) => (
-                        <View key={m.id} style={styles.measurementRow}>
-                          <View style={styles.measurementInfo}>
-                            <Text style={styles.measurementValue}>
-                              {m.value} {type.unit}
-                            </Text>
-                            <Text style={styles.measurementDate}>
-                              {format(new Date(m.measured_at), 'dd MMM yyyy HH:mm', { locale: tr })}
-                            </Text>
-                            {m.note && <Text style={styles.measurementNote}>{m.note}</Text>}
-                          </View>
-                          <View
-                            style={[
-                              styles.measurementStatus,
-                              { backgroundColor: m.is_normal ? colors.success : colors.warning },
-                            ]}
-                          />
-                        </View>
-                      ))}
-                    </View>
-                  )}
-                </AppCard>
-              );
-            })}
-          </>
-        )}
-
-        {/* Quick Add Preset Types */}
-        {types.length === 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Hızlı Başlangıç</Text>
-            <View style={styles.presetTypes}>
-              {quickTypes.map((preset, index) => (
-                <TouchableOpacity
-                  key={index}
-                  style={styles.presetType}
-                  onPress={async () => {
-                    try {
-                      await addType({
-                        name: preset.name,
-                        unit: preset.unit,
-                        type: 'custom',
-                        icon: preset.icon,
-                      });
-                      Alert.alert('Başarılı', `${preset.name} eklendi`);
-                    } catch (error: any) {
-                      Alert.alert('Hata', error.message);
-                    }
-                  }}
-                >
-                  <Ionicons name={preset.icon as any} size={32} color={colors.primary} />
-                  <Text style={styles.presetTypeName}>{preset.name}</Text>
-                </TouchableOpacity>
-              ))}
+                    <Text style={styles.quickStartName}>{preset.name}</Text>
+                    <Text style={styles.quickStartUnit}>{preset.unit}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
             </View>
           </View>
+        ) : (
+          <>
+            <View style={styles.actionsSection}>
+              <Text style={styles.sectionTitle}>Ölçüm Tipleri</Text>
+              <View style={styles.typeCardsGrid}>
+                {types.map((type) => {
+                  const count = getMeasurementCount(type.id);
+                  const latest = getLatestMeasurement(type.id);
+
+                  return (
+                    <AppCard key={type.id} style={styles.typeCard}>
+                      <View style={styles.typeCardHeader}>
+                        <View style={styles.typeIconLarge}>
+                          <Ionicons name={(type.icon || 'fitness') as any} size={32} color={colors.primary} />
+                        </View>
+                        <IconButton
+                          icon="trash"
+                          onPress={() => {
+                            Alert.alert(
+                              'Sil',
+                              `${type.name} ölçüm tipini silmek istediğinizden emin misiniz?\n\nBu tipe ait tüm kayıtlar silinecek.`,
+                              [
+                                { text: 'İptal', style: 'cancel' },
+                                {
+                                  text: 'Sil',
+                                  style: 'destructive',
+                                  onPress: async () => {
+                                    try {
+                                      await deleteType(type.id);
+                                      Alert.alert('Başarılı', 'Ölçüm tipi silindi');
+                                    } catch (error: any) {
+                                      Alert.alert('Hata', error.message);
+                                    }
+                                  },
+                                },
+                              ]
+                            );
+                          }}
+                          color={colors.error}
+                          size="sm"
+                        />
+                      </View>
+
+                      <Text style={styles.typeCardName}>{type.name}</Text>
+                      
+                      {latest ? (
+                        <View style={styles.latestValue}>
+                          <Text style={styles.latestValueLabel}>Son Değer:</Text>
+                          <Text style={styles.latestValueNumber}>
+                            {latest.value} {type.unit}
+                          </Text>
+                        </View>
+                      ) : (
+                        <Text style={styles.noData}>Henüz ölçüm yok</Text>
+                      )}
+
+                      <View style={styles.typeCardStats}>
+                        <View style={styles.stat}>
+                          <Ionicons name="bar-chart" size={16} color={colors.textSecondary} />
+                          <Text style={styles.statText}>{count} kayıt</Text>
+                        </View>
+                      </View>
+
+                      <View style={styles.typeCardActions}>
+                        <TouchableOpacity
+                          style={[styles.actionButton, styles.actionButtonPrimary]}
+                          onPress={() => {
+                            router.push({
+                              pathname: '/measurement-detail',
+                              params: { typeId: type.id, action: 'add' },
+                            });
+                          }}
+                        >
+                          <Ionicons name="add-circle" size={20} color={colors.white} />
+                          <Text style={styles.actionButtonText}>Ölçüm Ekle</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          style={[styles.actionButton, styles.actionButtonSecondary]}
+                          onPress={() => {
+                            router.push({
+                              pathname: '/measurement-detail',
+                              params: { typeId: type.id, action: 'view' },
+                            });
+                          }}
+                        >
+                          <Ionicons name="stats-chart" size={20} color={colors.primary} />
+                          <Text style={[styles.actionButtonText, { color: colors.primary }]}>Grafik Gör</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </AppCard>
+                  );
+                })}
+              </View>
+            </View>
+          </>
         )}
       </ScrollView>
 
@@ -347,7 +263,27 @@ export default function MeasurementsScreen() {
               <IconButton icon="close" onPress={() => setAddTypeModal(false)} />
             </View>
 
-            <ScrollView>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>İkon Seç</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  <View style={styles.iconSelector}>
+                    {iconOptions.map((icon) => (
+                      <TouchableOpacity
+                        key={icon}
+                        style={[
+                          styles.iconOption,
+                          typeForm.icon === icon && styles.iconOptionSelected,
+                        ]}
+                        onPress={() => setTypeForm({ ...typeForm, icon })}
+                      >
+                        <Ionicons name={icon as any} size={24} color={typeForm.icon === icon ? colors.white : colors.primary} />
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </ScrollView>
+              </View>
+
               <View style={styles.inputContainer}>
                 <Text style={styles.label}>Ölçüm Adı *</Text>
                 <TextInput
@@ -368,85 +304,31 @@ export default function MeasurementsScreen() {
                 />
               </View>
 
-              <View style={styles.inputContainer}>
-                <Text style={styles.label}>Hedef Minimum (Opsiyonel)</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="70"
-                  value={typeForm.target_min}
-                  onChangeText={(text) => setTypeForm({ ...typeForm, target_min: text })}
-                  keyboardType="decimal-pad"
-                />
+              <View style={styles.rangeInputs}>
+                <View style={[styles.inputContainer, styles.rangeInput]}>
+                  <Text style={styles.label}>Hedef Min</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="70"
+                    value={typeForm.target_min}
+                    onChangeText={(text) => setTypeForm({ ...typeForm, target_min: text })}
+                    keyboardType="decimal-pad"
+                  />
+                </View>
+
+                <View style={[styles.inputContainer, styles.rangeInput]}>
+                  <Text style={styles.label}>Hedef Max</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="140"
+                    value={typeForm.target_max}
+                    onChangeText={(text) => setTypeForm({ ...typeForm, target_max: text })}
+                    keyboardType="decimal-pad"
+                  />
+                </View>
               </View>
 
-              <View style={styles.inputContainer}>
-                <Text style={styles.label}>Hedef Maksimum (Opsiyonel)</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="120"
-                  value={typeForm.target_max}
-                  onChangeText={(text) => setTypeForm({ ...typeForm, target_max: text })}
-                  keyboardType="decimal-pad"
-                />
-              </View>
-
-              <Button title="Kaydet" onPress={handleAddType} fullWidth />
-            </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
-
-      {/* Add Measurement Modal */}
-      <Modal visible={addMeasurementModal} animationType="slide" transparent={true}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalOverlay}
-        >
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Ölçüm Ekle</Text>
-              <IconButton icon="close" onPress={() => setAddMeasurementModal(false)} />
-            </View>
-
-            <ScrollView>
-              {selectedTypeId && (
-                <>
-                  <View style={styles.selectedType}>
-                    <Text style={styles.selectedTypeLabel}>Seçili:</Text>
-                    <Chip
-                      label={`${types.find((t) => t.id === selectedTypeId)?.name} (${
-                        types.find((t) => t.id === selectedTypeId)?.unit
-                      })`}
-                      color={colors.primary}
-                    />
-                  </View>
-
-                  <View style={styles.inputContainer}>
-                    <Text style={styles.label}>Değer *</Text>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="120"
-                      value={measurementForm.value}
-                      onChangeText={(text) => setMeasurementForm({ ...measurementForm, value: text })}
-                      keyboardType="decimal-pad"
-                    />
-                  </View>
-
-                  <View style={styles.inputContainer}>
-                    <Text style={styles.label}>Not (Opsiyonel)</Text>
-                    <TextInput
-                      style={[styles.input, styles.textArea]}
-                      placeholder="Açlık, tokluk vb."
-                      value={measurementForm.note}
-                      onChangeText={(text) => setMeasurementForm({ ...measurementForm, note: text })}
-                      multiline
-                      numberOfLines={3}
-                    />
-                  </View>
-
-                  <Button title="Kaydet" onPress={handleAddMeasurement} fullWidth />
-                </>
-              )}
+              <Button title="Oluştur" onPress={handleAddType} fullWidth icon="checkmark-circle" />
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
@@ -476,143 +358,139 @@ const styles = StyleSheet.create({
   subtitle: {
     ...typography.caption,
     color: colors.textSecondary,
+    marginTop: spacing.xs,
   },
   scrollContent: {
     padding: spacing.md,
-    gap: spacing.md,
   },
-  section: {
-    gap: spacing.md,
+  quickStartSection: {
+    marginTop: spacing.lg,
   },
   sectionTitle: {
-    ...typography.h5,
+    ...typography.h4,
     color: colors.textPrimary,
+    marginBottom: spacing.xs,
   },
-  quickTypes: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  quickType: {
-    alignItems: 'center',
-    padding: spacing.md,
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.lg,
-    minWidth: 100,
-    gap: spacing.xs,
-  },
-  quickTypeIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.primary + '20',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  quickTypeName: {
-    ...typography.body2,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    textAlign: 'center',
-  },
-  quickTypeUnit: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  typeCard: {
-    gap: spacing.md,
-  },
-  typeHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  typeInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    flex: 1,
-  },
-  typeIconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.primary + '20',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  typeName: {
-    ...typography.h5,
-    color: colors.textPrimary,
-  },
-  latestValue: {
+  sectionDescription: {
     ...typography.body2,
     color: colors.textSecondary,
+    marginBottom: spacing.md,
   },
-  typeActions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  chartContainer: {
-    backgroundColor: colors.gray50,
-    borderRadius: borderRadius.md,
-    padding: spacing.sm,
-  },
-  measurements: {
-    gap: spacing.sm,
-  },
-  measurementsTitle: {
-    ...typography.body1,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  measurementRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: spacing.sm,
-    backgroundColor: colors.gray50,
-    borderRadius: borderRadius.sm,
-    gap: spacing.md,
-  },
-  measurementInfo: {
-    flex: 1,
-  },
-  measurementValue: {
-    ...typography.body1,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  measurementDate: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  measurementNote: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontStyle: 'italic',
-  },
-  measurementStatus: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-  },
-  presetTypes: {
+  quickStartGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.md,
   },
-  presetType: {
-    alignItems: 'center',
-    padding: spacing.lg,
+  quickStartCard: {
     backgroundColor: colors.white,
     borderRadius: borderRadius.lg,
-    width: (screenWidth - spacing.md * 3) / 2,
-    gap: spacing.sm,
+    padding: spacing.md,
+    alignItems: 'center',
+    width: '47%',
+    ...{ shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3 },
   },
-  presetTypeName: {
+  quickStartIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.primary + '20',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+  },
+  quickStartName: {
     ...typography.body1,
     fontWeight: '600',
     color: colors.textPrimary,
     textAlign: 'center',
+  },
+  quickStartUnit: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  actionsSection: {
+    marginBottom: spacing.md,
+  },
+  typeCardsGrid: {
+    gap: spacing.md,
+  },
+  typeCard: {
+    padding: spacing.lg,
+  },
+  typeCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: spacing.md,
+  },
+  typeIconLarge: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.primary + '15',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  typeCardName: {
+    ...typography.h4,
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
+  },
+  latestValue: {
+    marginBottom: spacing.md,
+  },
+  latestValueLabel: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  latestValueNumber: {
+    ...typography.h3,
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  noData: {
+    ...typography.body2,
+    color: colors.textSecondary,
+    fontStyle: 'italic',
+    marginBottom: spacing.md,
+  },
+  typeCardStats: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+  stat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  statText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  typeCardActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  actionButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    gap: spacing.xs,
+  },
+  actionButtonPrimary: {
+    backgroundColor: colors.primary,
+  },
+  actionButtonSecondary: {
+    backgroundColor: colors.primary + '15',
+  },
+  actionButtonText: {
+    ...typography.body2,
+    fontWeight: '600',
+    color: colors.white,
   },
   modalOverlay: {
     flex: 1,
@@ -621,10 +499,10 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     backgroundColor: colors.white,
-    borderTopLeftRadius: spacing.lg,
-    borderTopRightRadius: spacing.lg,
+    borderTopLeftRadius: spacing.xl,
+    borderTopRightRadius: spacing.xl,
     padding: spacing.lg,
-    maxHeight: '80%',
+    maxHeight: '85%',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -653,18 +531,31 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.gray300,
   },
-  textArea: {
-    minHeight: 80,
-    textAlignVertical: 'top',
-  },
-  selectedType: {
+  rangeInputs: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.md,
     marginBottom: spacing.md,
   },
-  selectedTypeLabel: {
-    ...typography.body2,
-    color: colors.textSecondary,
+  rangeInput: {
+    flex: 1,
+    marginBottom: 0,
+  },
+  iconSelector: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  iconOption: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.gray100,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  iconOptionSelected: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primaryDark,
   },
 });
