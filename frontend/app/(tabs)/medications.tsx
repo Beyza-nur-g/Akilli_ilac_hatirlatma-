@@ -12,8 +12,11 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { useMedicationStore } from '../../src/store/medicationStore';
-import { Card, Button } from '../../src/components/Common';
+import { useActiveMemberStore } from '../../src/store/activeMemberStore';
+import { AppCard, Button, IconButton, EmptyState, Chip } from '../../src/components/UI';
+import { colors, spacing, typography } from '../../src/theme';
 import { Ionicons } from '@expo/vector-icons';
 
 export default function MedicationsScreen() {
