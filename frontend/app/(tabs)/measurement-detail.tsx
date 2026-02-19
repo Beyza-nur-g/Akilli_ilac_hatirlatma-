@@ -226,29 +226,46 @@ export default function MeasurementDetailScreen() {
             {chartData.length > 1 && (
               <View style={styles.chartCard}>
                 <Text style={styles.cardTitle}>Grafik</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <LineChart
-                    data={chartData}
-                    width={Math.max(screenWidth - 64, chartData.length * 50)}
-                    height={200}
-                    color={colors.primary}
-                    thickness={3}
-                    dataPointsColor={colors.primary}
-                    dataPointsRadius={6}
-                    textColor={colors.textSecondary}
-                    textFontSize={10}
-                    xAxisLabelTextStyle={{ color: colors.textSecondary, fontSize: 10 }}
-                    yAxisTextStyle={{ color: colors.textSecondary, fontSize: 10 }}
-                    hideRules={false}
-                    rulesColor={colors.gray200}
-                    curved
-                    areaChart
-                    startFillColor={colors.primary}
-                    endFillColor={colors.primary}
-                    startOpacity={0.3}
-                    endOpacity={0.05}
-                  />
-                </ScrollView>
+                <View style={styles.chartWrapper}>
+                  <VictoryChart
+                    theme={VictoryTheme.material}
+                    width={screenWidth - 64}
+                    height={220}
+                    padding={{ top: 20, bottom: 40, left: 50, right: 20 }}
+                  >
+                    <VictoryAxis
+                      style={{
+                        axis: { stroke: colors.gray300 },
+                        tickLabels: { fontSize: 10, fill: colors.textSecondary },
+                      }}
+                    />
+                    <VictoryAxis
+                      dependentAxis
+                      style={{
+                        axis: { stroke: colors.gray300 },
+                        tickLabels: { fontSize: 10, fill: colors.textSecondary },
+                        grid: { stroke: colors.gray200, strokeDasharray: '4,4' },
+                      }}
+                    />
+                    <VictoryArea
+                      data={chartData}
+                      style={{
+                        data: {
+                          fill: colors.primary + '30',
+                          stroke: colors.primary,
+                          strokeWidth: 2,
+                        },
+                      }}
+                    />
+                    <VictoryScatter
+                      data={chartData}
+                      size={5}
+                      style={{
+                        data: { fill: colors.primary },
+                      }}
+                    />
+                  </VictoryChart>
+                </View>
               </View>
             )}
 
