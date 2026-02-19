@@ -92,6 +92,12 @@ export default function TabsLayout() {
           href: null, // Hidden from tabs
         }}
       />
+      <Tabs.Screen
+        name="measurement-detail"
+        options={{
+          href: null, // Hidden from tabs - accessed via push
+        }}
+      />
     </Tabs>
   );
 }
