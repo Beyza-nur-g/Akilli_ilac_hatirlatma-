@@ -533,6 +533,11 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     ...shadows.md,
   },
+  chartWrapper: {
+    backgroundColor: colors.gray50,
+    borderRadius: borderRadius.md,
+    overflow: 'hidden',
+  },
   cardTitle: {
     ...typography.h5,
     color: colors.textPrimary,
