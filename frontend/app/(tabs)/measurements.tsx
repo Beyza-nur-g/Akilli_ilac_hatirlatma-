@@ -219,7 +219,7 @@ export default function MeasurementsScreen() {
                         <TouchableOpacity
                           style={[styles.actionButton, styles.actionButtonPrimary]}
                           onPress={() => {
-                            router.push(`/measurement-detail?typeId=${type.id}&action=add`);
+                            router.push(`/(tabs)/measurement-detail?typeId=${type.id}&action=add`);
                           }}
                         >
                           <Ionicons name="add-circle" size={20} color={colors.white} />
@@ -229,7 +229,7 @@ export default function MeasurementsScreen() {
                         <TouchableOpacity
                           style={[styles.actionButton, styles.actionButtonSecondary]}
                           onPress={() => {
-                            router.push(`/measurement-detail?typeId=${type.id}&action=view`);
+                            router.push(`/(tabs)/measurement-detail?typeId=${type.id}&action=view`);
                           }}
                         >
                           <Ionicons name="stats-chart" size={20} color={colors.primary} />
