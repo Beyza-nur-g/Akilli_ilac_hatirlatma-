@@ -20,7 +20,7 @@ import { useActiveMemberStore } from '../../src/store/activeMemberStore';
 import { AppCard, Button, IconButton, EmptyState } from '../../src/components/UI';
 import { colors, spacing, typography, borderRadius, shadows } from '../../src/theme';
 import { Ionicons } from '@expo/vector-icons';
-import { LineChart } from 'react-native-gifted-charts';
+import { LineChart } from 'victory-native';
 import { format, parseISO } from 'date-fns';
 import { tr } from 'date-fns/locale';
 
